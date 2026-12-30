@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Document Library — ResearchLens</title>
+  <link rel="stylesheet" href="../css/main.css"/>
+</head>
+<body>
+
+<nav class="navbar">
+  <a href="/pages/dashboard.html" class="navbar-brand">
+    <div class="logo-icon">🔬</div>ResearchLens
+  </a>
+  <div class="navbar-nav">
+    <a href="dashboard.html" class="nav-link">Dashboard</a>
+    <a href="library.html" class="nav-link active">Library</a>
+    <a href="upload.html" class="nav-link">Upload</a>
+    <a href="compare.html" class="nav-link">Compare</a>
+  </div>
+  <div class="navbar-actions">
+    <div id="nav-user" style="width:34px;height:34px;border-radius:50%;background:var(--primary);color:white;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:0.85rem;"></div>
+    <button onclick="handleLogout()" class="btn btn-secondary btn-sm">Logout</button>
+  </div>
+</nav>
+
+<div class="page-layout">
+  <aside class="sidebar">
+    <div class="sidebar-section-title">Main</div>
+    <ul class="sidebar-nav">
+      <li><a href="dashboard.html"><span class="icon">📊</span> Dashboard</a></li>
+      <li><a href="library.html" class="active"><span class="icon">📚</span> Document Library</a></li>
+      <li><a href="upload.html"><span class="icon">📤</span> Upload Document</a></li>
+    </ul>
+    <div class="sidebar-section-title">Analysis</div>
+    <ul class="sidebar-nav">
+      <li><a href="compare.html"><span class="icon">⚖️</span> Compare Papers</a></li>
+      <li><a href="reports.html"><span class="icon">📄</span> My Reports</a></li>
+    </ul>
+  </aside>
+
+  <main class="main-content">
+    <div class="flex items-center justify-between mb-4">
+      <div>
+        <h1 style="font-size:1.75rem;">Document Library</h1>
+        <p class="text-muted text-sm">All your uploaded research papers</p>
+      </div>
+      <a href="upload.html" class="btn btn-primary">📤 Upload Paper</a>
+    </div>
+
+    <!-- Search & Filter -->
+    <div class="flex gap-3 mb-4" style="flex-wrap:wrap;">
+      <div class="search-bar" style="flex:1;min-width:200px;">
+        <button>🔍</button>
+        <input type="text" id="search-input" placeholder="Search by title, author..."/>
+      </div>
+      <select id="status-filter" style="width:180px;">
+        <option value="">All Statuses</option>
+        <option value="analyzed">Analyzed</option>
+        <option value="processing">Processing</option>
+        <option value="uploaded">Uploaded</option>
+        <option value="error">Error</option>
+      </select>
+      <div style="display:flex;gap:0.5rem;align-items:center;">
+        <button onclick="setView('grid')" id="btn-grid" class="btn btn-secondary btn-sm" title="Grid view">⊞</button>
+        <button onclick="setView('list')" id="btn-list" class="btn btn-secondary btn-sm" title="List view">☰</button>
+      </div>
+    </div>
+
+    <div id="doc-count" class="text-sm text-muted mb-3"></div>
+    <div id="doc-container"></div>
+
+    <!-- Pagination -->
+    <div id="pagination" class="flex gap-2 justify-center mt-4" style="display:none!important;"></div>
+  </main>
+</div>
+
+<!-- Delete Confirm Modal -->
+<div id="delete-modal" class="modal-overlay hidden">
+  <div class="modal" style="max-width:420px;">
+    <div class="modal-header">
+      <span class="modal-title">Delete Document</span>
+      <button class="modal-close" onclick="closeModal('delete-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="alert alert-danger">⚠️ This action is permanent and cannot be undone.</div>
+      <p style="font-size:0.9rem;">Are you sure you want to delete <strong id="delete-doc-name"></strong> and all associated analysis data?</p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('delete-modal')">Cancel</button>
+      <button class="btn btn-danger" id="confirm-delete-btn">Delete Permanently</button>
+    </div>
+  </div>
+</div>
+
+<script src="../js/api.js"></script>
+<script src="../js/utils.js"></script>
+<script>
+  requireAuth();
+  initNavUser();
+
+  let currentView = 'grid';
+  let allDocs = [];
+  let deleteDocId = null;
+
+  function setView(v) {
+    currentView = v;
+    document.getElementById('btn-grid').className = v === 'grid' ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm';
+    document.getElementById('btn-list').className = v === 'list' ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm';
+    renderDocs();
+  }
+
+  async function loadDocuments() {
+    const search = document.getElementById('search-input').value;
+    const status = document.getElementById('status-filter').value;
+    const container = document.getElementById('doc-container');
+    container.innerHTML = '<div style="text-align:center;padding:2rem;"><div class="spinner"></div></div>';
+
+    try {
+      const data = await window.api.getDocuments(0, 50, search);
+      allDocs = data.documents.filter(d => !status || d.status === status);
+      document.getElementById('doc-count').textContent = `${allDocs.length} document${allDocs.length !== 1 ? 's' : ''} found`;
+      renderDocs();
+    } catch (err) {
+      container.innerHTML = `<div class="alert alert-danger">Failed to load documents: ${escapeHtml(err.message)}</div>`;
+    }
+  }
+
+  function renderDocs() {
+    const container = document.getElementById('doc-container');
+    if (!allDocs.length) {
+      container.innerHTML = `
+        <div class="empty-state">
+          <div class="empty-icon">📂</div>
+          <h3>No documents found</h3>
+          <p>Upload a research paper to get started.</p>
+          <a href="upload.html" class="btn btn-primary">📤 Upload Paper</a>
+        </div>`;
+      return;
+    }
+
+    if (currentView === 'grid') {
+      container.innerHTML = `<div class="doc-grid">${allDocs.map(docCard).join('')}</div>`;
+    } else {
+      container.innerHTML = `
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>Title</th><th>Authors</th><th>Status</th><th>Pages</th><th>Uploaded</th><th>Actions</th></tr></thead>
+            <tbody>${allDocs.map(docRow).join('')}</tbody>
+          </table>
+        </div>`;
+    }
+  }
+
+  function docCard(d) {
+    return `
+      <div class="doc-card" onclick="location.href='document.html?id=${d.id}'">
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:0.5rem;">
+          <span style="font-size:2rem;">📄</span>
+          ${statusBadge(d.status)}
+        </div>
+        <div class="doc-card-title">${escapeHtml(d.title)}</div>
+        <div class="doc-card-meta">
+          ${d.authors ? `<span>👤 ${escapeHtml(d.authors.substring(0,40))}${d.authors.length > 40 ? '...' : ''}</span>` : ''}
+          ${d.page_count ? `<span>📑 ${d.page_count} pages</span>` : ''}
+          <span>📅 ${formatDate(d.upload_date)}</span>
+        </div>
+        ${d.abstract ? `<p style="font-size:0.8rem;color:var(--text-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">${escapeHtml(d.abstract)}</p>` : ''}
+        <div class="doc-card-actions" onclick="event.stopPropagation()">
+          <a href="document.html?id=${d.id}" class="btn btn-primary btn-sm">Analyze →</a>
+          <button class="btn btn-secondary btn-sm" onclick="askDelete(${d.id}, '${escapeHtml(d.title.replace(/'/g,""))}')">🗑️</button>
+        </div>
+      </div>`;
+  }
+
+  function docRow(d) {
+    return `
+      <tr>
+        <td><a href="document.html?id=${d.id}" style="font-weight:600;">${escapeHtml(d.title)}</a></td>
+        <td class="text-muted text-sm">${escapeHtml(d.authors || '—').substring(0,40)}</td>
+        <td>${statusBadge(d.status)}</td>
+        <td>${d.page_count || '—'}</td>
+        <td class="text-sm text-muted">${formatDate(d.upload_date)}</td>
+        <td>
+          <a href="document.html?id=${d.id}" class="btn btn-secondary btn-sm">View</a>
+          <button class="btn btn-danger btn-sm" onclick="askDelete(${d.id}, '${escapeHtml(d.title.replace(/'/g,""))}')">🗑️</button>
+        </td>
+      </tr>`;
+  }
+
+  function askDelete(id, name) {
+    deleteDocId = id;
+    document.getElementById('delete-doc-name').textContent = name;
+    openModal('delete-modal');
+  }
+
+  document.getElementById('confirm-delete-btn').addEventListener('click', async () => {
+    if (!deleteDocId) return;
+    try {
+      await window.api.deleteDocument(deleteDocId);
+      closeModal('delete-modal');
+      showToast('Document deleted', 'success');
+      loadDocuments();
+    } catch (err) {
+      showToast('Delete failed: ' + err.message, 'error');
+    }
+  });
+
+  const debouncedLoad = debounce(loadDocuments, 350);
+  document.getElementById('search-input').addEventListener('input', debouncedLoad);
+  document.getElementById('status-filter').addEventListener('change', loadDocuments);
+
+  function handleLogout() { window.api.logout(); window.location.href = '/pages/login.html'; }
+
+  loadDocuments();
+</script>
+</body>
+</html>

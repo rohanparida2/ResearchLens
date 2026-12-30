@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>My Reports — ResearchLens</title>
+  <link rel="stylesheet" href="../css/main.css"/>
+</head>
+<body>
+
+<nav class="navbar">
+  <a href="/pages/dashboard.html" class="navbar-brand">
+    <div class="logo-icon">🔬</div>ResearchLens
+  </a>
+  <div class="navbar-nav">
+    <a href="dashboard.html" class="nav-link">Dashboard</a>
+    <a href="library.html" class="nav-link">Library</a>
+    <a href="reports.html" class="nav-link active">Reports</a>
+  </div>
+  <div class="navbar-actions">
+    <div id="nav-user" style="width:34px;height:34px;border-radius:50%;background:var(--primary);color:white;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:0.85rem;"></div>
+    <button onclick="handleLogout()" class="btn btn-secondary btn-sm">Logout</button>
+  </div>
+</nav>
+
+<div class="page-layout">
+  <aside class="sidebar">
+    <div class="sidebar-section-title">Main</div>
+    <ul class="sidebar-nav">
+      <li><a href="dashboard.html"><span class="icon">📊</span> Dashboard</a></li>
+      <li><a href="library.html"><span class="icon">📚</span> Document Library</a></li>
+      <li><a href="reports.html" class="active"><span class="icon">📄</span> My Reports</a></li>
+    </ul>
+  </aside>
+
+  <main class="main-content">
+    <div class="mb-6">
+      <h1 style="font-size:1.75rem;">My Reports</h1>
+      <p class="text-muted text-sm">Download AI-generated PDF analysis reports for your research papers.</p>
+    </div>
+
+    <div id="reports-container">
+      <div style="text-align:center;padding:3rem;"><div class="spinner spinner-lg"></div></div>
+    </div>
+  </main>
+</div>
+
+<script src="../js/api.js"></script>
+<script src="../js/utils.js"></script>
+<script>
+  requireAuth();
+  initNavUser();
+
+  async function loadReports() {
+    try {
+      const data = await window.api.getReports();
+      const container = document.getElementById('reports-container');
+
+      if (!data.reports.length) {
+        container.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-icon">📄</div>
+            <h3>No reports yet</h3>
+            <p>Open a document and click "Generate Report" to create your first analysis report.</p>
+            <a href="library.html" class="btn btn-primary">View Library</a>
+          </div>`;
+        return;
+      }
+
+      container.innerHTML = `
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr><th>Report</th><th>Document ID</th><th>Type</th><th>Generated</th><th>Actions</th></tr>
+            </thead>
+            <tbody>
+              ${data.reports.map(r => `
+                <tr>
+                  <td>
+                    <div style="display:flex;align-items:center;gap:0.6rem;">
+                      <span style="font-size:1.5rem;">📄</span>
+                      <span style="font-weight:600;">${escapeHtml(r.filename)}</span>
+                    </div>
+                  </td>
+                  <td><a href="document.html?id=${r.document_id}" class="text-primary">Doc #${r.document_id}</a></td>
+                  <td><span class="badge badge-primary">${escapeHtml(r.report_type.replace('_', ' '))}</span></td>
+                  <td class="text-sm text-muted">${formatDateTime(r.created_at)}</td>
+                  <td>
+                    <button class="btn btn-primary btn-sm" onclick="downloadReport(${r.report_id}, '${escapeHtml(r.filename)}')">
+                      ⬇️ Download PDF
+                    </button>
+                  </td>
+                </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>`;
+    } catch (err) {
+      document.getElementById('reports-container').innerHTML =
+        `<div class="alert alert-danger">Failed to load reports: ${escapeHtml(err.message)}</div>`;
+    }
+  }
+
+  async function downloadReport(id, filename) {
+    showLoading('Downloading report...');
+    try {
+      const blob = await window.api.downloadReport(id);
+      downloadBlob(blob, filename);
+      hideLoading();
+      showToast('Report downloaded', 'success');
+    } catch (err) {
+      hideLoading();
+      showToast('Download failed: ' + err.message, 'error');
+    }
+  }
+
+  function handleLogout() { window.api.logout(); window.location.href = '/pages/login.html'; }
+
+  loadReports();
+</script>
+</body>
+</html>

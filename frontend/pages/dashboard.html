@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Dashboard — ResearchLens</title>
+  <link rel="stylesheet" href="../css/main.css"/>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+
+<!-- Navbar -->
+<nav class="navbar">
+  <a href="/pages/dashboard.html" class="navbar-brand">
+    <div class="logo-icon">🔬</div>
+    ResearchLens
+  </a>
+  <div class="navbar-nav">
+    <a href="dashboard.html" class="nav-link active">Dashboard</a>
+    <a href="library.html" class="nav-link">Library</a>
+    <a href="upload.html" class="nav-link">Upload</a>
+    <a href="compare.html" class="nav-link">Compare</a>
+  </div>
+  <div class="navbar-actions">
+    <div id="nav-user" style="width:34px;height:34px;border-radius:50%;background:var(--primary);color:white;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:0.85rem;cursor:pointer;" title=""></div>
+    <button onclick="handleLogout()" class="btn btn-secondary btn-sm">Logout</button>
+  </div>
+</nav>
+
+<div class="page-layout">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-section-title">Main</div>
+    <ul class="sidebar-nav">
+      <li><a href="dashboard.html" class="active"><span class="icon">📊</span> Dashboard</a></li>
+      <li><a href="library.html"><span class="icon">📚</span> Document Library</a></li>
+      <li><a href="upload.html"><span class="icon">📤</span> Upload Document</a></li>
+    </ul>
+    <div class="sidebar-section-title">Analysis</div>
+    <ul class="sidebar-nav">
+      <li><a href="compare.html"><span class="icon">⚖️</span> Compare Papers</a></li>
+      <li><a href="reports.html"><span class="icon">📄</span> My Reports</a></li>
+    </ul>
+    <div class="sidebar-section-title">Account</div>
+    <ul class="sidebar-nav">
+      <li><a href="#" onclick="handleLogout()"><span class="icon">🚪</span> Logout</a></li>
+    </ul>
+  </aside>
+
+  <!-- Main -->
+  <main class="main-content">
+    <div class="flex items-center justify-between mb-6">
+      <div>
+        <h1 style="font-size:1.75rem;">Research Dashboard</h1>
+        <p class="text-muted" style="font-size:0.875rem;">Overview of your research document analysis activity</p>
+      </div>
+      <a href="upload.html" class="btn btn-primary">📤 Upload Paper</a>
+    </div>
+
+    <!-- Stat cards -->
+    <div class="stat-grid" id="stat-grid">
+      <div class="stat-card"><div class="stat-icon blue">📄</div><div class="stat-value" id="stat-docs">—</div><div class="stat-label">Total Documents</div></div>
+      <div class="stat-card"><div class="stat-icon green">✓</div><div class="stat-value" id="stat-analyzed">—</div><div class="stat-label">Analyzed</div></div>
+      <div class="stat-card"><div class="stat-icon purple">📑</div><div class="stat-value" id="stat-pages">—</div><div class="stat-label">Pages Analyzed</div></div>
+      <div class="stat-card"><div class="stat-icon cyan">💬</div><div class="stat-value" id="stat-questions">—</div><div class="stat-label">Q&A Questions</div></div>
+      <div class="stat-card"><div class="stat-icon orange">⚖️</div><div class="stat-value" id="stat-comparisons">—</div><div class="stat-label">Comparisons</div></div>
+      <div class="stat-card"><div class="stat-icon red">📝</div><div class="stat-value" id="stat-reports">—</div><div class="stat-label">Reports Generated</div></div>
+    </div>
+
+    <!-- Charts row -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1.5rem;" id="chart-row">
+      <div class="chart-container">
+        <div class="chart-title">📚 Top Keywords</div>
+        <canvas id="keywords-chart" height="200"></canvas>
+      </div>
+      <div class="chart-container">
+        <div class="chart-title">🗓️ Citation Year Distribution</div>
+        <canvas id="citation-year-chart" height="200"></canvas>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1.5rem;">
+      <div class="chart-container">
+        <div class="chart-title">📂 Document Status</div>
+        <canvas id="status-chart" height="200"></canvas>
+      </div>
+      <div class="chart-container">
+        <div class="chart-title">📖 Citation Categories</div>
+        <canvas id="citation-cat-chart" height="200"></canvas>
+      </div>
+    </div>
+
+    <!-- Recent Documents -->
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Recent Documents</div>
+          <div class="card-subtitle">Your latest uploaded research papers</div>
+        </div>
+        <a href="library.html" class="btn btn-secondary btn-sm">View All</a>
+      </div>
+      <div id="recent-docs-table">
+        <div style="text-align:center;padding:2rem;color:var(--text-muted);">
+          <div class="spinner"></div>
+          <p style="margin-top:0.5rem;">Loading...</p>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="../js/api.js"></script>
+<script src="../js/utils.js"></script>
+<script>
+  requireAuth();
+  initNavUser();
+
+  async function loadDashboard() {
+    try {
+      const data = await window.api.getDashboardStats();
+      const ov = data.overview;
+
+      document.getElementById('stat-docs').textContent = ov.total_documents;
+      document.getElementById('stat-analyzed').textContent = ov.analyzed_documents;
+      document.getElementById('stat-pages').textContent = ov.total_pages_analyzed.toLocaleString();
+      document.getElementById('stat-questions').textContent = ov.total_questions_asked;
+      document.getElementById('stat-comparisons').textContent = ov.total_comparisons;
+      document.getElementById('stat-reports').textContent = ov.total_reports;
+
+      // Keywords chart
+      if (data.top_keywords?.length) {
+        createBarChart(
+          'keywords-chart',
+          data.top_keywords.slice(0,12).map(k => k.keyword),
+          data.top_keywords.slice(0,12).map(k => k.count),
+          'Count', '#1a56db'
+        );
+      }
+
+      // Citation year chart
+      if (data.citation_year_distribution?.length) {
+        createLineChart(
+          'citation-year-chart',
+          data.citation_year_distribution.map(y => y.year),
+          data.citation_year_distribution.map(y => y.count),
+          'Citations', '#7c3aed'
+        );
+      }
+
+      // Status chart
+      const sd = data.document_status_distribution;
+      const statusLabels = Object.keys(sd);
+      const statusData = Object.values(sd);
+      if (statusData.some(v => v > 0)) {
+        createDoughnutChart('status-chart', statusLabels, statusData,
+          ['#94a3b8','#d97706','#16a34a','#dc2626']);
+      }
+
+      // Citation category chart
+      if (data.citation_category_distribution?.length) {
+        createDoughnutChart(
+          'citation-cat-chart',
+          data.citation_category_distribution.map(c => c.category),
+          data.citation_category_distribution.map(c => c.count)
+        );
+      }
+
+      // Recent documents
+      const docs = data.recent_documents;
+      const container = document.getElementById('recent-docs-table');
+      if (!docs?.length) {
+        container.innerHTML = `<div class="empty-state"><div class="empty-icon">📂</div><h3>No documents yet</h3><p>Upload your first research paper to get started.</p><a href="upload.html" class="btn btn-primary">Upload Paper</a></div>`;
+        return;
+      }
+      container.innerHTML = `
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>Title</th><th>Status</th><th>Pages</th><th>Upload Date</th><th>Action</th></tr></thead>
+            <tbody>
+              ${docs.map(d => `
+                <tr>
+                  <td><a href="document.html?id=${d.id}" style="font-weight:600;">${escapeHtml(d.title)}</a></td>
+                  <td>${statusBadge(d.status)}</td>
+                  <td>${d.page_count || '—'}</td>
+                  <td>${formatDate(d.upload_date)}</td>
+                  <td><a href="document.html?id=${d.id}" class="btn btn-secondary btn-sm">View →</a></td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>`;
+    } catch (err) {
+      showToast('Failed to load dashboard: ' + err.message, 'error');
+    }
+  }
+
+  function handleLogout() {
+    window.api.logout();
+    window.location.href = '/pages/login.html';
+  }
+
+  loadDashboard();
+</script>
+</body>
+</html>

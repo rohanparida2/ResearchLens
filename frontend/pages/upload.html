@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Upload — ResearchLens</title>
+  <link rel="stylesheet" href="../css/main.css"/>
+</head>
+<body>
+
+<nav class="navbar">
+  <a href="/pages/dashboard.html" class="navbar-brand">
+    <div class="logo-icon">🔬</div>ResearchLens
+  </a>
+  <div class="navbar-nav">
+    <a href="dashboard.html" class="nav-link">Dashboard</a>
+    <a href="library.html" class="nav-link">Library</a>
+    <a href="upload.html" class="nav-link active">Upload</a>
+  </div>
+  <div class="navbar-actions">
+    <div id="nav-user" style="width:34px;height:34px;border-radius:50%;background:var(--primary);color:white;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:0.85rem;"></div>
+    <button onclick="handleLogout()" class="btn btn-secondary btn-sm">Logout</button>
+  </div>
+</nav>
+
+<div class="page-layout">
+  <aside class="sidebar">
+    <div class="sidebar-section-title">Main</div>
+    <ul class="sidebar-nav">
+      <li><a href="dashboard.html"><span class="icon">📊</span> Dashboard</a></li>
+      <li><a href="library.html"><span class="icon">📚</span> Document Library</a></li>
+      <li><a href="upload.html" class="active"><span class="icon">📤</span> Upload Document</a></li>
+    </ul>
+  </aside>
+
+  <main class="main-content" style="max-width:760px;">
+    <div class="mb-6">
+      <h1 style="font-size:1.75rem;">Upload Research Paper</h1>
+      <p class="text-muted text-sm">Upload PDF research papers, journal articles, conference papers, or technical reports for AI analysis.</p>
+    </div>
+
+    <div class="disclaimer-box">
+      ⚠️ <div><strong>AI Disclaimer:</strong> ResearchLens uses AI to analyze documents. All AI-generated summaries, insights, and research-gap suggestions may contain errors. Always verify against the original document. This platform does not replace academic review or expert judgment.</div>
+    </div>
+
+    <!-- Upload Zone -->
+    <div class="card mb-4">
+      <div id="upload-zone" class="upload-zone" onclick="document.getElementById('file-input').click()">
+        <div class="upload-icon">📄</div>
+        <h3>Drag & Drop a document here</h3>
+        <p>PDF, DOCX, or TXT files only, max 50 MB</p>
+        <button class="btn btn-primary" type="button" onclick="event.stopPropagation();document.getElementById('file-input').click()">
+          Browse Files
+        </button>
+      </div>
+      <input type="file" id="file-input" accept=".pdf,.docx,.txt" multiple style="display:none"/>
+    </div>
+
+    <!-- File Queue -->
+    <div id="file-queue" class="mb-4"></div>
+
+    <!-- Upload Progress -->
+    <div id="upload-progress" class="hidden card mb-4">
+      <div class="card-title mb-3">Uploading...</div>
+      <div id="progress-list"></div>
+    </div>
+
+    <!-- Recent Uploads -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Recently Uploaded</div>
+        <a href="library.html" class="btn btn-secondary btn-sm">View All</a>
+      </div>
+      <div id="recent-uploads">
+        <div style="text-align:center;padding:1.5rem;"><div class="spinner"></div></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="../js/api.js"></script>
+<script src="../js/utils.js"></script>
+<script>
+  requireAuth();
+  initNavUser();
+
+  const uploadZone = document.getElementById('upload-zone');
+  const fileInput = document.getElementById('file-input');
+  let pendingFiles = [];
+
+  uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('dragover'); });
+  uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('dragover'));
+  uploadZone.addEventListener('drop', e => {
+    e.preventDefault();
+    uploadZone.classList.remove('dragover');
+    addFilesToQueue(Array.from(e.dataTransfer.files));
+  });
+
+  fileInput.addEventListener('change', () => {
+    const files = Array.from(fileInput.files);
+    addFilesToQueue(files);
+    fileInput.value = '';
+  });
+
+  function addFilesToQueue(files) {
+    files.forEach(f => {
+      if (!/\.(pdf|docx|txt)$/i.test(f.name)) {
+        showToast(`"${f.name}" is not supported. Use PDF, DOCX, or TXT.`, 'warning');
+        return;
+      }
+      if (f.size > 50 * 1024 * 1024) {
+        showToast(`"${f.name}" exceeds 50 MB limit`, 'warning');
+        return;
+      }
+      if (pendingFiles.find(p => p.name === f.name)) return;
+      pendingFiles.push(f);
+    });
+    renderQueue();
+  }
+
+  function renderQueue() {
+    const qContainer = document.getElementById('file-queue');
+    if (!pendingFiles.length) { qContainer.innerHTML = ''; return; }
+    qContainer.innerHTML = `
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Files Ready to Upload (${pendingFiles.length})</div>
+          <button class="btn btn-primary" onclick="uploadAll()">📤 Upload All</button>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:0.5rem;">
+          ${pendingFiles.map((f, i) => `
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:0.65rem;background:var(--surface);border-radius:var(--radius-sm);border:1px solid var(--border);">
+              <div style="display:flex;align-items:center;gap:0.75rem;">
+                <span style="font-size:1.5rem;">📄</span>
+                <div>
+                  <div style="font-weight:600;font-size:0.9rem;">${escapeHtml(f.name)}</div>
+                  <div class="text-sm text-muted">${(f.size / 1024 / 1024).toFixed(1)} MB</div>
+                </div>
+              </div>
+              <button class="btn btn-secondary btn-sm" onclick="removeFile(${i})">✕</button>
+            </div>
+          `).join('')}
+        </div>
+      </div>`;
+  }
+
+  function removeFile(i) {
+    pendingFiles.splice(i, 1);
+    renderQueue();
+  }
+
+  async function uploadAll() {
+    if (!pendingFiles.length) return;
+    const progressContainer = document.getElementById('upload-progress');
+    const progressList = document.getElementById('progress-list');
+    progressContainer.classList.remove('hidden');
+
+    const filesToUpload = [...pendingFiles];
+    pendingFiles = [];
+    renderQueue();
+
+    for (const file of filesToUpload) {
+      const id = `prog-${Date.now()}-${Math.random()}`;
+      progressList.insertAdjacentHTML('beforeend', `
+        <div id="${id}" style="margin-bottom:0.75rem;">
+          <div style="display:flex;justify-content:space-between;font-size:0.875rem;margin-bottom:0.3rem;">
+            <span>${escapeHtml(file.name)}</span>
+            <span id="${id}-status" style="color:var(--text-muted);">Uploading...</span>
+          </div>
+          <div class="progress-bar-wrap"><div class="progress-bar-fill" id="${id}-bar" style="width:30%"></div></div>
+        </div>`);
+
+      try {
+        const res = await window.api.uploadDocument(file);
+        document.getElementById(`${id}-bar`).style.width = '100%';
+        document.getElementById(`${id}-status`).innerHTML = '<span style="color:var(--success);">✓ Uploaded — Analysis starting</span>';
+
+        // Poll for completion
+        pollDocumentStatus(res.id, (status) => {
+          if (status.status === 'analyzed') {
+            showToast(`✓ "${file.name}" analysis complete!`, 'success');
+          } else if (status.status === 'error') {
+            showToast(`Analysis error for "${file.name}": ${status.error}`, 'error');
+          }
+          loadRecentUploads();
+        });
+      } catch (err) {
+        document.getElementById(`${id}-bar`).style.cssText = 'width:100%;background:#dc2626;';
+        document.getElementById(`${id}-status`).innerHTML = `<span style="color:var(--danger);">✕ ${escapeHtml(err.message)}</span>`;
+      }
+    }
+    loadRecentUploads();
+  }
+
+  async function loadRecentUploads() {
+    try {
+      const data = await window.api.getDocuments(0, 5);
+      const container = document.getElementById('recent-uploads');
+      if (!data.documents.length) {
+        container.innerHTML = '<p class="text-muted text-sm" style="padding:1rem;">No documents yet.</p>';
+        return;
+      }
+      container.innerHTML = `<div style="display:flex;flex-direction:column;gap:0.5rem;">
+        ${data.documents.map(d => `
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:0.65rem;border:1px solid var(--border);border-radius:var(--radius-sm);">
+            <div style="display:flex;align-items:center;gap:0.75rem;">
+              <span>📄</span>
+              <div>
+                <div style="font-weight:600;font-size:0.875rem;">${escapeHtml(d.title)}</div>
+                <div class="text-xs text-muted">${formatDate(d.upload_date)} · ${d.page_count || '?'} pages</div>
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:0.5rem;">
+              ${statusBadge(d.status)}
+              <a href="document.html?id=${d.id}" class="btn btn-secondary btn-sm">View</a>
+            </div>
+          </div>`).join('')}
+      </div>`;
+    } catch (e) {}
+  }
+
+  function handleLogout() { window.api.logout(); window.location.href = '/pages/login.html'; }
+
+  loadRecentUploads();
+</script>
+</body>
+</html>

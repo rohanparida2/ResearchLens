@@ -1,0 +1,15 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Run ResearchLens on localhost",
+			"type": "shell",
+			"command": "venv\\Scripts\\python.exe",
+			"args": [
+				"run.py"
+			],
+			"isBackground": true,
+			"problemMatcher": []
+		}
+	]
+}

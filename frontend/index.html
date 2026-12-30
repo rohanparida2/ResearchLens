@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ResearchLens — AI-Powered Research Document Intelligence</title>
+  <link rel="stylesheet" href="css/main.css"/>
+  <link rel="stylesheet" href="css/landing.css"/>
+</head>
+<body>
+
+<!-- Navigation -->
+<nav class="navbar landing-nav">
+  <a href="/" class="navbar-brand">
+    <div class="logo-icon">🔬</div>
+    ResearchLens
+  </a>
+  <div class="navbar-nav">
+    <a href="#features" class="nav-link">Features</a>
+    <a href="#workflow" class="nav-link">How It Works</a>
+  </div>
+  <div class="navbar-actions">
+    <a href="/pages/login.html" class="btn btn-outline btn-sm" style="color:white;border-color:rgba(255,255,255,0.4);">Login</a>
+    <a href="/pages/register.html" class="btn btn-primary btn-sm">Get Started Free</a>
+  </div>
+</nav>
+
+<!-- Hero -->
+<section class="hero">
+  <div class="hero-inner">
+    <div class="hero-text">
+      <div class="hero-badge">🤖 AI-Powered Research Intelligence</div>
+      <h1>Unlock <span>Deep Insights</span> from Research Papers Instantly</h1>
+      <p>Upload research papers and let AI extract findings, answer questions, compare documents, identify research gaps, and generate comprehensive reports — all grounded in your documents.</p>
+      <div class="hero-actions">
+        <a href="/pages/register.html" class="btn-hero-primary">🚀 Start Analyzing Free</a>
+        <a href="/pages/login.html" class="btn-hero-outline">Sign In →</a>
+      </div>
+    </div>
+    <div class="hero-visual">
+      <div class="hero-mockup">
+        <div class="hero-mockup-bar">
+          <div class="dot dot-red"></div>
+          <div class="dot dot-yellow"></div>
+          <div class="dot dot-green"></div>
+        </div>
+        <div class="mockup-content">
+          <div class="mockup-line long"></div>
+          <div class="mockup-line medium"></div>
+          <div class="mockup-line short"></div>
+          <div class="mockup-chips">
+            <span class="mockup-chip">RAG Q&A</span>
+            <span class="mockup-chip">NLP Analysis</span>
+            <span class="mockup-chip">Research Gaps</span>
+            <span class="mockup-chip">PDF Export</span>
+          </div>
+          <div style="height:0.75rem"></div>
+          <div class="mockup-line long"></div>
+          <div class="mockup-line medium"></div>
+          <div class="mockup-stat-row">
+            <div class="mockup-stat"><div class="val">98%</div><div class="lbl">Accuracy</div></div>
+            <div class="mockup-stat"><div class="val">12</div><div class="lbl">Sections</div></div>
+            <div class="mockup-stat"><div class="val">5s</div><div class="lbl">Q&A Time</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Features -->
+<section class="features" id="features">
+  <div class="section-header">
+    <div class="section-badge">✨ Platform Features</div>
+    <h2>Everything You Need to Understand Research</h2>
+    <p>A complete AI research intelligence platform built for academics, researchers, and students.</p>
+  </div>
+  <div class="features-grid">
+    <div class="feature-card">
+      <div class="feature-icon">📤</div>
+      <h3>Document Upload & Extraction</h3>
+      <p>Upload PDF, DOCX, and TXT research documents for automatic text extraction, section detection, and metadata analysis.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🧠</div>
+      <h3>AI Document Analysis</h3>
+      <p>Automatically extract research problem, objectives, methodology, datasets, algorithms, key findings, limitations, and future work.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">💬</div>
+      <h3>RAG-Powered Q&A</h3>
+      <p>Ask natural language questions about any uploaded paper. Answers are grounded in the document with page and section references.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">📊</div>
+      <h3>Research Dashboard</h3>
+      <p>Visual overview of your document library with Chart.js visualizations for keywords, citations, methodologies, and key metrics.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">⚖️</div>
+      <h3>Document Comparison</h3>
+      <p>Compare two research papers side-by-side across methodology, dataset, algorithms, results, findings, and conclusions.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🔍</div>
+      <h3>Research Gap Detection</h3>
+      <p>AI identifies potential research gaps from limitations, suggested future work, and unexplored directions in the paper.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">📝</div>
+      <h3>Citation Analysis</h3>
+      <p>Extract and analyze all references with year distribution, category breakdown (journal, conference, preprint), and citation statistics.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">📄</div>
+      <h3>Downloadable Reports</h3>
+      <p>Generate professional PDF analysis reports with executive summary, methodology breakdown, findings, and AI insights using ReportLab.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🔐</div>
+      <h3>Secure & Private</h3>
+      <p>JWT authentication, password hashing, protected endpoints, and secure file handling ensure your research documents stay private.</p>
+    </div>
+  </div>
+</section>
+
+<!-- Workflow -->
+<section class="workflow" id="workflow">
+  <div class="section-header">
+    <div class="section-badge">⚙️ How It Works</div>
+    <h2>From PDF to Intelligence in Minutes</h2>
+    <p>A fully automated pipeline from document upload to AI-powered insights.</p>
+  </div>
+  <div class="workflow-steps">
+    <div class="workflow-step">
+      <div class="step-num">1</div>
+      <h4>Upload PDF</h4>
+      <p>Drag & drop your research paper</p>
+    </div>
+    <div class="workflow-step">
+      <div class="step-num">2</div>
+      <h4>Extract Text</h4>
+      <p>PyMuPDF extracts text & sections</p>
+    </div>
+    <div class="workflow-step">
+      <div class="step-num">3</div>
+      <h4>AI Analysis</h4>
+      <p>LLM extracts structured information</p>
+    </div>
+    <div class="workflow-step">
+      <div class="step-num">4</div>
+      <h4>Embed & Index</h4>
+      <p>Sentence Transformers + FAISS</p>
+    </div>
+    <div class="workflow-step">
+      <div class="step-num">5</div>
+      <h4>Ask Questions</h4>
+      <p>RAG Q&A with source references</p>
+    </div>
+    <div class="workflow-step">
+      <div class="step-num">6</div>
+      <h4>Download Report</h4>
+      <p>Professional PDF analysis report</p>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta-section">
+  <div class="container">
+    <h2>Ready to Transform Your Research Workflow?</h2>
+    <p>Join researchers who use ResearchLens to understand academic papers faster and smarter.</p>
+    <a href="/pages/register.html" class="btn-hero-primary" style="display:inline-flex;">🚀 Get Started Free</a>
+  </div>
+</section>
+
+<!-- Footer -->
+<footer style="background:#0f172a;color:rgba(255,255,255,0.6);text-align:center;padding:2rem;font-size:0.85rem;">
+  <p style="margin-bottom:0.5rem;font-weight:700;color:white;">ResearchLens</p>
+  <p>AI-Powered Research Document Intelligence Platform</p>
+  <p style="margin-top:0.5rem;font-size:0.75rem;opacity:0.5;">
+    ⚠️ AI-generated summaries and insights should be verified against original documents. 
+    ResearchLens does not replace academic supervision or peer review.
+  </p>
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Register — ResearchLens</title>
+  <link rel="stylesheet" href="../css/main.css"/>
+  <style>
+    body { background: var(--surface); display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 1rem; }
+    .auth-wrap { width: 100%; max-width: 480px; }
+    .auth-card { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 2.5rem; box-shadow: var(--shadow); }
+    .auth-logo { text-align: center; margin-bottom: 2rem; }
+    .auth-logo .logo-icon { width: 52px; height: 52px; border-radius: 12px; background: linear-gradient(135deg, var(--primary), var(--secondary)); display: flex; align-items: center; justify-content: center; font-size: 1.5rem; margin: 0 auto 0.75rem; }
+    .auth-logo h1 { font-size: 1.5rem; }
+    .auth-logo p { font-size: 0.875rem; color: var(--text-muted); margin-top: 0.25rem; }
+    .auth-footer { text-align: center; margin-top: 1.25rem; font-size: 0.875rem; color: var(--text-muted); }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+  </style>
+</head>
+<body>
+<div class="auth-wrap">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <div class="logo-icon">🔬</div>
+      <h1>Create Account</h1>
+      <p>Join ResearchLens for free</p>
+    </div>
+
+    <div id="alert-box"></div>
+
+    <form id="register-form">
+      <div class="form-row">
+        <div class="form-group">
+          <label>First Name</label>
+          <input type="text" id="first-name" placeholder="John" required/>
+        </div>
+        <div class="form-group">
+          <label>Last Name</label>
+          <input type="text" id="last-name" placeholder="Doe"/>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Username</label>
+        <input type="text" id="username" placeholder="johndoe" required autocomplete="username"/>
+        <div class="form-hint">3–50 characters, letters/numbers/underscores</div>
+      </div>
+      <div class="form-group">
+        <label>Email Address</label>
+        <input type="email" id="email" placeholder="you@example.com" required autocomplete="email"/>
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="password" placeholder="Min. 8 characters" required autocomplete="new-password"/>
+      </div>
+      <div class="form-group">
+        <label>Confirm Password</label>
+        <input type="password" id="confirm-password" placeholder="Re-enter password" required/>
+      </div>
+      <button type="submit" class="btn btn-primary w-full btn-lg" id="register-btn">
+        Create Account
+      </button>
+    </form>
+
+    <div class="auth-footer">
+      Already have an account? <a href="login.html">Sign in</a>
+    </div>
+  </div>
+</div>
+
+<script src="../js/api.js"></script>
+<script src="../js/utils.js"></script>
+<script>
+  if (window.api.getToken()) {
+    window.location.href = '/pages/dashboard.html';
+  }
+
+  document.getElementById('register-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('register-btn');
+    const alertBox = document.getElementById('alert-box');
+    alertBox.innerHTML = '';
+
+    const firstName = document.getElementById('first-name').value.trim();
+    const lastName = document.getElementById('last-name').value.trim();
+    const username = document.getElementById('username').value.trim();
+    const email = document.getElementById('email').value.trim();
+    const password = document.getElementById('password').value;
+    const confirm = document.getElementById('confirm-password').value;
+
+    if (password !== confirm) {
+      alertBox.innerHTML = `<div class="alert alert-danger">⚠️ Passwords do not match</div>`;
+      return;
+    }
+
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> Creating account...';
+
+    try {
+      await window.api.register(email, username, `${firstName} ${lastName}`.trim(), password);
+      // Auto-login
+      await window.api.login(username, password);
+      showToast('Account created successfully!', 'success');
+      setTimeout(() => { window.location.href = '/pages/dashboard.html'; }, 600);
+    } catch (err) {
+      alertBox.innerHTML = `<div class="alert alert-danger">⚠️ ${escapeHtml(err.message)}</div>`;
+      btn.disabled = false;
+      btn.textContent = 'Create Account';
+    }
+  });
+</script>
+</body>
+</html>
